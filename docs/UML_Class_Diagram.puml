@@ -1,0 +1,81 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+
+package "Domain Model" {
+  abstract class Request {
+    - requestId: String
+    - vehicleType: VehicleType
+    - priority: int
+    - arrivalTime: LocalDateTime
+    - deadlineSeconds: int
+    + estimateServiceTime(): int
+  }
+  class CarRequest
+  class EVRequest {
+    - batteryStateOfCharge: int
+    + getBatteryStateOfCharge(): int
+  }
+  class DeliveryVanRequest
+  enum VehicleType
+  Request <|-- CarRequest
+  Request <|-- EVRequest
+  Request <|-- DeliveryVanRequest
+  Request --> VehicleType
+}
+
+package "Scheduling" {
+  interface SchedulingStrategy {
+    + getName(): String
+    + selectNext(queue: List<Request>): Request
+  }
+  class FCFSStrategy
+  class EDFStrategy
+  class PriorityWithAgingStrategy
+  SchedulingStrategy <|.. FCFSStrategy
+  SchedulingStrategy <|.. EDFStrategy
+  SchedulingStrategy <|.. PriorityWithAgingStrategy
+}
+
+package "Engine and Buffer" {
+  class ConcurrencyEngine {
+    + startEngine(workerCount: int)
+    + stopEngine()
+    + detectDeadlocks(): String
+  }
+  class RequestBuffer {
+    + setMode(useBlockingQueue: boolean)
+    + addRequest(req: Request)
+    + fetchRequest(strategy: SchedulingStrategy): Request
+    + getSnapshot(): List<Request>
+  }
+  ConcurrencyEngine --> RequestBuffer
+  ConcurrencyEngine --> SchedulingStrategy
+  RequestBuffer o--> Request
+}
+
+package "Events and UI" {
+  class EventBus {
+    + getInstance(): EventBus
+    + register(listener)
+    + publish(event: SystemEvent)
+  }
+  class SystemEvent
+  class FlowSphereApp
+  class LiveQueueTableModel
+  class ResourceAnimatorPanel
+  EventBus --> SystemEvent
+  FlowSphereApp --> ConcurrencyEngine
+  FlowSphereApp --> LiveQueueTableModel
+  FlowSphereApp --> ResourceAnimatorPanel
+}
+
+package "Resource Abstractions" {
+  abstract class Resource
+  class ChargingBay {
+    - powerKw: int
+  }
+  class RequestException
+  Resource <|-- ChargingBay
+}
+@enduml

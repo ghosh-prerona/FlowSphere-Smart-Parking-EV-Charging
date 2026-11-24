@@ -1,0 +1,5 @@
+*.class
+build/classes/
+build/sources.txt
+installer/
+*.log
